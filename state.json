@@ -3,7 +3,12 @@
  "tg_offset": 214425456,
  "amir_tg": 6138743231,
  "owner_tg": 1299733783,
- "cycle": null,
+ "cycle": {
+  "day": "2026-11-30",
+  "item": "42",
+  "asked_t": 1796048635,
+  "urgent": true
+ },
  "inbox": [
   {
    "who": "amir",
@@ -17,5 +22,5 @@
   }
  ],
  "rb_test_chat": "b0KdQVB0BQpi021f7898f5e4250c2648",
- "urgentReq": true
+ "urgentReq": false
 }
