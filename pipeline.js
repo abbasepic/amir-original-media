@@ -374,6 +374,10 @@ async function daemon() {
     S.diag = { text: t.data && t.data.message_id, image: id }; save();
     await owner('🔧 دو پیام تستی به گروه روبیکا رفت: یک متن «🔧 تست اتصال ربات (متن)» و یک عکس «🔧 تست اتصال ربات (عکس)». کدام را در گروه می‌بینی؟'); return }
   if (mode === 'diagclean') { for (const k of ['text', 'image']) if (S.diag && S.diag[k]) console.log('DIAG del', k, JSON.stringify(await rb('deleteMessage', { chat_id: cfg.group_chat_id, message_id: S.diag[k] }))); return }
+  if (mode === 'recaption') { // replace the caption of today's published group post
+    const c = S.cycle; if (!c || !c.published || !c.rubika_id) throw new Error('no published post to edit');
+    const r = await rb('editMessageText', { chat_id: cfg.group_chat_id, message_id: c.rubika_id, text: caption(itemOf(c), c.name) });
+    console.log('RECAPTION', JSON.stringify(r)); if (r.status !== 'OK') throw new Error('edit failed: ' + JSON.stringify(r).slice(0, 200)); return }
   if (mode === 'now') return now();
   if (mode === 'test') return test(+process.argv[3] || 1);
   throw new Error('unknown mode ' + mode);
