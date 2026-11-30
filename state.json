@@ -1,13 +1,17 @@
 {
- "index": 17,
- "tg_offset": 214425456,
+ "index": 18,
+ "tg_offset": 214425457,
  "amir_tg": 6138743231,
  "owner_tg": 1299733783,
  "cycle": {
   "day": "2026-11-30",
   "item": "42",
   "asked_t": 1796048635,
-  "urgent": true
+  "urgent": true,
+  "name": "استپ موتور پژو ۴۰۵ برند ufo",
+  "published": true,
+  "previewed": true,
+  "rubika_id": "1988167672716605872"
  },
  "inbox": [
   {
@@ -19,6 +23,11 @@
    "who": "amir",
    "text": "بلبرینگ ته شفت پراید برند دروله",
    "t": 1795854705
+  },
+  {
+   "who": "amir",
+   "text": "استپ موتور پژو ۴۰۵ برند ufo",
+   "t": 1796048769
   }
  ],
  "rb_test_chat": "b0KdQVB0BQpi021f7898f5e4250c2648",
