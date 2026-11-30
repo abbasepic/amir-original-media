@@ -1,6 +1,3 @@
-mode diagclean tehran 2026-11-13T19:37 index 2 force false
-TG getUpdates 200 {"ok":true,"result":[]}
-RB deleteMessage 200 {"status":"OK","data":{}}
-DIAG del text {"status":"OK","data":{}}
-RB deleteMessage 200 {"status":"OK","data":{}}
-DIAG del image {"status":"OK","data":{}}
+mode recaption tehran 2026-11-30T18:12 index 18 force false
+RB editMessageText 200 {"status":"OK","data":{}}
+RECAPTION {"status":"OK","data":{}}
