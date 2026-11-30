@@ -160,7 +160,20 @@ async function rubikaTestChat() {
 
 // ---------- content ----------
 const askCaption = () => `سلام آقای شوندی 🌹\nنام دقیق این قطعه چیه؟ لطفاً فقط نام کامل رو بنویسید تا ساعت ${T('publish')} توی کانال روبیکا بره.`;
-const caption = (p, name) => `همکار عزیز، ${name} با ${p.ws || 'دو سال ضمانت'} موجوده. قفسه‌ت رو پر کن. 👇\n\n${name} از برند ${p.brand}\n✅ موجود برای سفارش عمده\n✅ ${p.wl || 'دو سال ضمانت'}\n${p.wx ? '✅ ' + p.wx + '\n' : ''}✅ تأمین و ارسال سریع\n\nقطعه‌ای که ضمانتش معلومه، راحت‌تر فروش می‌ره و کمتر برگشت می‌خوره.\n\n📞 برای قیمت عمده و ثبت سفارش، همین الان تماس بگیر:\n09122525516\n\n📍 قم، خیابان کشاورز شمالی، نبش ۳۶\nفروش فقط به‌صورت عمده\n\n#پخش_عمده #لوازم_یدکی #قطعات_یدکی #${p.brand.replace(/[ .]/g, '_')} #قم`;
+// Each queue item can carry its own caption text: hook (first line), about (lines about the part
+// itself: what it does, signs of wear, what to check when buying) and tags. Without them the
+// generic B2B caption is used.
+const tagOf = s => '#' + String(s).trim().replace(/[ .\u200c]+/g, '_');
+const captionGeneric = (p, name) => `همکار عزیز، ${name} با ${p.ws || 'دو سال ضمانت'} موجوده. قفسه‌ت رو پر کن. 👇\n\n${name} از برند ${p.brand}\n✅ موجود برای سفارش عمده\n✅ ${p.wl || 'دو سال ضمانت'}\n${p.wx ? '✅ ' + p.wx + '\n' : ''}✅ تأمین و ارسال سریع\n\nقطعه‌ای که ضمانتش معلومه، راحت‌تر فروش می‌ره و کمتر برگشت می‌خوره.\n\n📞 برای قیمت عمده و ثبت سفارش، همین الان تماس بگیر:\n09122525516\n\n📍 قم، خیابان کشاورز شمالی، نبش ۳۶\nفروش فقط به‌صورت عمده\n\n#پخش_عمده #لوازم_یدکی #قطعات_یدکی #${p.brand.replace(/[ .]/g, '_')} #قم`;
+const caption = (p, name) => !p.about ? captionGeneric(p, name) : [
+  (p.hook || `همکار عزیز، ${name} موجوده. 👇`).replace(/\{name\}/g, name), '',
+  (new RegExp(p.brand.replace(/[.]/g, '.?'), 'i').test(name) || /برند/.test(name) ? `🔹 ${name}` : `🔹 ${name} از برند ${p.brand}`), '',
+  ...p.about.map(x => x.replace(/\{name\}/g, name)), '',
+  `✅ ${p.wl || 'دو سال ضمانت'}`, ...(p.wx ? ['✅ ' + p.wx] : []), '✅ موجود برای سفارش عمده', '✅ تأمین و ارسال سریع', '',
+  '📞 برای قیمت عمده و ثبت سفارش، همین الان تماس بگیر:', '09122525516', '',
+  '📍 قم، خیابان کشاورز شمالی، نبش ۳۶', 'فروش فقط به‌صورت عمده', '',
+  [...new Set(['#پخش_عمده', '#لوازم_یدکی', tagOf(p.type), tagOf(p.brand), ...(p.tags || []).map(tagOf), '#قم'])].join(' ')
+].join('\n');
 async function askPhoto(p) {
   const sharp = require('sharp'); const pic = path.join(fs.mkdtempSync('/tmp/a'), 'q.jpg');
   await sharp(p.img).flatten({ background: '#ffffff' }).resize(900, 900, { fit: 'inside' }).jpeg({ quality: 88 }).toFile(pic); return pic;
