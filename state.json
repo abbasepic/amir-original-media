@@ -4,8 +4,10 @@
  "amir_tg": 6138743231,
  "owner_tg": 1299733783,
  "cycle": {
-  "day": "2026-12-01",
-  "skip": true
+  "day": "2026-12-02",
+  "item": "43",
+  "asked_t": 1796200145,
+  "urgent": false
  },
  "inbox": [
   {
