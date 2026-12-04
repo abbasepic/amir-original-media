@@ -1,6 +1,6 @@
 {
- "index": 18,
- "tg_offset": 214425458,
+ "index": 19,
+ "tg_offset": 214425459,
  "amir_tg": 6138743231,
  "owner_tg": 1299733783,
  "cycle": {
@@ -8,13 +8,22 @@
   "item": "43",
   "asked_t": 1796372941,
   "urgent": false,
-  "skip": true
+  "skip": true,
+  "name": "کاسه نمد پلوس پراید برند GTS",
+  "previewed": true,
+  "published": true,
+  "rubika_id": "1992991061956605872"
  },
  "inbox": [
   {
    "who": "amir",
    "text": "کاسه نمد پلوس پراید برند GTS",
    "t": 1796323012
+  },
+  {
+   "who": "amir",
+   "text": "کاسه نمد پلوس پراید برند GTS",
+   "t": 1796406836
   }
  ],
  "rb_test_chat": "b0KdQVB0BQpi021f7898f5e4250c2648",
