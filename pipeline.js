@@ -236,11 +236,29 @@ async function publish() {
   if (S.cycle.stop) { c.stopReported = true; save(); return owner('✋ پست امروز منتشر نشد.') }
   const it = itemOf(c), name = cycleName(c);
   await render(it, name, 'today.jpg');
-  const id = await rubikaPost(cfg.group_chat_id, 'today.jpg', caption(it, name));
-  c.published = true; c.rubika_id = id; S.index++; save();
-  await tgPhoto(S.owner_tg, 'today.jpg', '✅ پست امروز در گروه روبیکا منتشر شد — ' + name);
-  if (S.amir_tg) await tgText(S.amir_tg, '✅ پست «' + name + '» توی کانال روبیکا منتشر شد. ممنون 🌹');
-  const next = Q[S.index]; if (!next) await owner('⚠️ این آخرین قطعه‌ی صف بود؛ عکس قطعه‌های جدید لازم است.');
+  await deliver(c, it, name);
+}
+// Rubika's upload servers only accept connections from inside Iran. If the upload fails, hand the
+// finished post to the owner on Telegram so it can be posted by hand, and move on.
+async function tgDoc(chat, file, caption) {
+  const f = new FormData(); f.append('chat_id', String(chat)); f.append('caption', caption.slice(0, 1024));
+  f.append('document', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), 'post.jpg');
+  return tg('sendDocument', null, f);
+}
+async function deliver(c, it, name) {
+  try {
+    const id = await rubikaPost(cfg.group_chat_id, 'today.jpg', caption(it, name));
+    c.published = true; c.rubika_id = id; S.index++; save();
+    await tgPhoto(S.owner_tg, 'today.jpg', '✅ پست امروز در گروه روبیکا منتشر شد — ' + name);
+    if (S.amir_tg) await tgText(S.amir_tg, '✅ پست «' + name + '» توی کانال روبیکا منتشر شد. ممنون 🌹');
+  } catch (e) {
+    if (!/rubika/.test(e.message)) throw e;
+    console.log('rubika failed, manual fallback:', clean(e.message));
+    c.published = true; c.manual = true; S.index++; save();
+    await tgDoc(S.owner_tg, 'today.jpg', '⚠️ سرور آپلود روبیکا از خارج ایران در دسترس نیست و ربات نتوانست پست را بگذارد.\nعکس پست امروز (' + name + ') با کیفیت کامل اینجاست؛ کپشنش در پیام بعدی است. لطفاً دستی در گروه روبیکا بگذار.');
+    await owner(caption(it, name));
+  }
+  if (!Q[S.index]) await owner('⚠️ این آخرین قطعه‌ی صف بود؛ عکس قطعه‌های جدید لازم است.');
 }
 // End-to-end test against the real APIs, without touching the real cycle or the group.
 async function test(n) {
@@ -304,9 +322,11 @@ async function tick() {
     save(); return;
   }
   if (isToday && c.urgent && !c.published && !c.stop && cycleName(c)) {
-    const r = await postNow(c); c.name = r.name; c.published = true; c.previewed = true; c.rubika_id = r.id; S.index++; save();
-    await tgPhoto(S.owner_tg, 'today.jpg', '✅ پست در گروه روبیکا منتشر شد — ' + r.name + '\n(اگر در گروه نیست بنویس: دوباره)');
-    if (S.amir_tg) await tgText(S.amir_tg, '✅ پست «' + r.name + '» توی کانال روبیکا منتشر شد. ممنون 🌹'); return;
+    const it = itemOf(c), name = cycleName(c); c.name = name; c.previewed = true; save();
+    await render(it, name, 'today.jpg'); await deliver(c, it, name); return;
+  }
+  if (isToday && !c.urgent && !c.published && !c.stop && cycleName(c) && h >= WINDOW.publish[1] && h < 23.5) { // publish time was missed (bot down or Rubika out): hand it over
+    const it = itemOf(c), name = cycleName(c); c.name = name; c.previewed = true; save(); await render(it, name, 'today.jpg'); await deliver(c, it, name); return;
   }
   if (isToday && c.repost && c.published) {
     c.repost = false; save(); const r = await postNow(c); c.rubika_id = r.id; save();
@@ -378,6 +398,7 @@ async function daemon() {
     const c = S.cycle; if (!c || !c.published || !c.rubika_id) throw new Error('no published post to edit');
     const r = await rb('editMessageText', { chat_id: cfg.group_chat_id, message_id: c.rubika_id, text: caption(itemOf(c), c.name) });
     console.log('RECAPTION', JSON.stringify(r)); if (r.status !== 'OK') throw new Error('edit failed: ' + JSON.stringify(r).slice(0, 200)); return }
+  if (mode === 'handover') { const c = S.cycle, it = itemOf(c), name = cycleName(c); await render(it, name, 'today.jpg'); c.name = name; c.previewed = true; await deliver(c, it, name); return }
   if (mode === 'now') return now();
   if (mode === 'test') return test(+process.argv[3] || 1);
   throw new Error('unknown mode ' + mode);
