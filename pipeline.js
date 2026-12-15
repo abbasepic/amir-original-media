@@ -141,11 +141,36 @@ async function rb(m, b) {
 }
 // Rubika's upload servers accept only Iranian IPs: try directly once, then go through the relay in Iran.
 const RELAY_KEY = RT ? require('crypto').createHash('sha256').update(RT + ':relay').digest('hex').slice(0, 40) : '';
+// Free route: a computer inside Iran runs relay-pc/rubika-relay.ps1. It watches outbox/job.json in this repo,
+// uploads outbox/post.jpg to the one-time Rubika upload link and writes Rubika's answer to outbox/result.json.
+function gitSync(msg) {
+  const { execSync } = require('child_process');
+  execSync('git add -A outbox state.json && (git diff --cached --quiet || git commit -q -m "' + msg + '") && git pull -q --rebase --autostash && git push -q', { stdio: 'inherit' });
+}
+async function pcRelay(url, file) {
+  const { execSync } = require('child_process');
+  const id = String(Date.now());
+  fs.mkdirSync('outbox', { recursive: true }); fs.copyFileSync(file, 'outbox/post.jpg');
+  fs.writeFileSync('outbox/job.json', JSON.stringify({ id, url, created: new Date().toISOString() }));
+  gitSync('relay job ' + id); console.log('pc relay job', id);
+  const end = Date.now() + (+process.env.PC_RELAY_WAIT || 12 * 60e3);
+  while (Date.now() < end) {
+    await sleep(15000);
+    try { execSync('git pull -q --rebase --autostash', { stdio: 'inherit' }) } catch (e) { continue }
+    let r; try { r = JSON.parse(fs.readFileSync('outbox/result.json', 'utf8')) } catch (e) { continue }
+    if (r.id !== id) continue;
+    console.log('pc relay result', String(r.body).slice(0, 200));
+    const j = JSON.parse(r.body || '{}'); if (!j.data || !j.data.file_id) throw new Error('pc relay upload: ' + String(r.body).slice(0, 120));
+    return { status: 200, txt: r.body };
+  }
+  throw new Error('pc relay: computer in Iran did not answer');
+}
 async function uploadToRubika(url, file) {
   try {
     const fd = new FormData(); fd.append('file', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), 'post.jpg');
     return await call('rubika upload', url, { method: 'POST', body: fd }, 1);
   } catch (e) {
+    if (cfg.pc_relay && process.env.DAEMON) { try { return await pcRelay(url, file) } catch (e2) { console.log('pc relay:', clean(e2.message)); if (!cfg.relay_app) throw e2 } }
     if (!cfg.relay_app) throw e;
     const relay = process.env.RELAY_URL || `https://${cfg.relay_app}.liara.run`;
     const r = await call('rubika relay', relay + '/upload', { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': RELAY_KEY }, body: JSON.stringify({ url, b64: fs.readFileSync(file).toString('base64') }) }, 3);
@@ -412,6 +437,7 @@ async function daemon() {
     const r = await rb('editMessageText', { chat_id: cfg.group_chat_id, message_id: c.rubika_id, text: caption(itemOf(c), c.name) });
     console.log('RECAPTION', JSON.stringify(r)); if (r.status !== 'OK') throw new Error('edit failed: ' + JSON.stringify(r).slice(0, 200)); return }
   if (mode === 'handover') { const c = S.cycle, it = itemOf(c), name = cycleName(c); await render(it, name, 'today.jpg'); c.name = name; c.previewed = true; await deliver(c, it, name); return }
+  if (mode === 'pctest') { const chat = await rubikaTestChat(); if (!chat) throw new Error('no rubika test chat'); const it = itemOf(S.cycle) || Q[0]; await render(it, 'تست رله ایران', 'today.jpg'); const id = await rubikaPost(chat, 'today.jpg', '🧪 تست ارسال از طریق کامپیوتر ایران'); await owner('✅ تست رله: پست آزمایشی از طریق کامپیوتر ایران به چت خصوصی روبیکای تو رفت (' + id + ').'); return }
   if (mode === 'now') return now();
   if (mode === 'test') return test(+process.argv[3] || 1);
   throw new Error('unknown mode ' + mode);
