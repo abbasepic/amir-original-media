@@ -139,12 +139,25 @@ async function rb(m, b) {
   console.log('RB', m, status, clean(txt).slice(0, 200));
   return JSON.parse(txt);
 }
+// Rubika's upload servers accept only Iranian IPs: try directly once, then go through the relay in Iran.
+const RELAY_KEY = RT ? require('crypto').createHash('sha256').update(RT + ':relay').digest('hex').slice(0, 40) : '';
+async function uploadToRubika(url, file) {
+  try {
+    const fd = new FormData(); fd.append('file', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), 'post.jpg');
+    return await call('rubika upload', url, { method: 'POST', body: fd }, 1);
+  } catch (e) {
+    if (!cfg.relay_app) throw e;
+    const relay = process.env.RELAY_URL || `https://${cfg.relay_app}.liara.run`;
+    const r = await call('rubika relay', relay + '/upload', { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': RELAY_KEY }, body: JSON.stringify({ url, b64: fs.readFileSync(file).toString('base64') }) }, 3);
+    const j = JSON.parse(r.txt); if (!j.ok) throw new Error('rubika relay: ' + (j.error || r.status));
+    return { status: j.status, txt: j.body };
+  }
+}
 async function rubikaPost(chat, file, text) {
   if (!RT) throw new Error('RUBIKA_TOKEN missing');
   const up = await rb('requestSendFile', { type: 'Image' });
   if (!up.data || !up.data.upload_url) throw new Error('rubika requestSendFile: ' + JSON.stringify(up).slice(0, 120));
-  const fd = new FormData(); fd.append('file', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), 'post.jpg');
-  const u = await call('rubika upload', up.data.upload_url, { method: 'POST', body: fd });
+  const u = await uploadToRubika(up.data.upload_url, file);
   const j = JSON.parse(u.txt); if (!j.data || !j.data.file_id) throw new Error('rubika upload: ' + u.txt.slice(0, 120));
   const s = await rb('sendFile', { chat_id: chat, file_id: j.data.file_id, text });
   if (s.status !== 'OK') throw new Error('rubika sendFile: ' + JSON.stringify(s).slice(0, 160));

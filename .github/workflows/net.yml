@@ -1,9 +1,0 @@
-name: net-diag
-on: { workflow_dispatch: {} }
-jobs:
-  d:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - run: |
-          for h in liara.ir console.liara.ir api.iran.liara.ir arvancloud.ir panel.arvancloud.ir www.digikala.com www.aparat.com divar.ir bale.ai tapi.bale.ai eitaa.com rubika.ir web.rubika.ir www.irancell.ir parspack.com; do echo "H $h $(curl -s -o /dev/null --max-time 12 -w '%{http_code} %{remote_ip}' https://$h/ || echo fail$?)"; done

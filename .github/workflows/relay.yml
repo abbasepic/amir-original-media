@@ -1,0 +1,22 @@
+name: deploy-relay
+# Deploys relay/ to Liara (Iranian datacenter). Needs repo secret LIARA_TOKEN; app name in config.json (relay_app).
+on: { workflow_dispatch: {} }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env: { LT: "${{ secrets.LIARA_TOKEN }}", RT: "${{ secrets.RUBIKA_TOKEN }}" }
+        run: |
+          APP=$(node -e "console.log(require('./config.json').relay_app)")
+          KEY=$(printf '%s:relay' "$RT" | sha256sum | cut -c1-40)
+          npm i -g @liara/cli >/dev/null 2>&1
+          cd relay
+          liara env:set "RELAY_KEY=$KEY" -a "$APP" --api-token "$LT" --force || liara env set "RELAY_KEY=$KEY" -a "$APP" --api-token "$LT" --force
+          liara deploy -a "$APP" --api-token "$LT" --platform node --port 3000 --detach || liara deploy -a "$APP" --api-token "$LT" --platform node --port 3000
+          sleep 40
+          echo "ROOT $(curl -s --max-time 20 https://$APP.liara.run/)"
+          echo "PROBE $(curl -s --max-time 30 -H "x-key: $KEY" https://$APP.liara.run/probe)"
