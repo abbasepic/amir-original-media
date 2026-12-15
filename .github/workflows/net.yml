@@ -1,0 +1,18 @@
+name: net-diag
+on: { workflow_dispatch: {} }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - env: { RT: "${{ secrets.RUBIKA_TOKEN }}" }
+        run: |
+          U=$(curl -s -X POST -H 'content-type: application/json' -d '{"type":"Image"}' https://botapi.rubika.ir/v3/$RT/requestSendFile | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['upload_url'])")
+          H=$(echo $U | cut -d/ -f3); echo "HOST $H"
+          getent ahosts $H | head; 
+          curl -sv --max-time 25 -o /dev/null https://$H/ 2>&1 | grep -E "Trying|Connected|HTTP/|timed out|Failed|SSL|reset" | head
+          curl -4 -s -o /dev/null -w "ipv4 %{http_code}\n" --max-time 25 https://$H/ || echo ipv4 fail $?
+          curl -6 -s -o /dev/null -w "ipv6 %{http_code}\n" --max-time 25 https://$H/ || echo ipv6 fail $?
+          head -c 300000 /dev/urandom > f.jpg
+          curl -s --max-time 60 -F "file=@f.jpg;type=image/jpeg" "$U" -w "\nupload %{http_code}\n" | tail -c 300 || echo upload fail $?
+          for i in 1 2 3; do curl -s -X POST -H 'content-type: application/json' -d '{"type":"Image"}' https://botapi.rubika.ir/v3/$RT/requestSendFile | grep -o 'https://[a-z0-9.]*'; done
