@@ -1,0 +1,16 @@
+name: net-diag
+on: { workflow_dispatch: {} }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - env: { RT: "${{ secrets.RUBIKA_TOKEN }}" }
+        run: |
+          for t in Image File Video Gif Music Voice; do echo "TYPE $t $(curl -s -X POST -H 'content-type: application/json' -d "{\"type\":\"$t\"}" https://botapi.rubika.ir/v3/$RT/requestSendFile | grep -o 'https://[a-z0-9.]*')"; done
+          U=$(curl -s -X POST -H 'content-type: application/json' -d '{"type":"Image"}' https://botapi.rubika.ir/v3/$RT/requestSendFile | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['upload_url'])")
+          P=$(echo $U | cut -d/ -f4-)
+          head -c 20000 /dev/urandom > f.jpg
+          for base in http://messengerg2f1.rubika.ir https://botapi.rubika.ir https://messenger.rubika.ir https://messengerg2f2.rubika.ir https://messengerg2f3.rubika.ir https://messengerg2c1.rubika.ir https://web.rubika.ir; do echo "TRY $base $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -F 'file=@f.jpg;type=image/jpeg' $base/$P || echo fail$?)"; done
+          for ip in $(getent ahosts messengerg2f1.rubika.ir | awk '{print $1}' | sort -u); do echo "IP $ip"; done
+          echo "TRACE"; (timeout 40 traceroute -T -p 443 -m 20 5.106.10.35 2>&1 || true) | tail -6
