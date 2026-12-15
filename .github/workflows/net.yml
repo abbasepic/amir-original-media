@@ -1,0 +1,10 @@
+name: net-diag
+on: { workflow_dispatch: {} }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          for h in messengerg2c1.iranlms.ir messengerg2c2.iranlms.ir messengerg2c20.iranlms.ir messengerg2c60.iranlms.ir messengerg2c100.iranlms.ir messenger.iranlms.ir getdcmess.iranlms.ir messengerg2f1.iranlms.ir messengerg2f2.iranlms.ir messengerg2f50.iranlms.ir web.rubika.ir web.shad.ir messengerg2f1.rubika.ir botapi.rubika.ir; do echo "H $h $(curl -s -o /dev/null --max-time 10 -w '%{http_code} %{remote_ip}' https://$h/ || echo fail$?)"; done
+          echo "DC $(curl -s --max-time 10 https://getdcmess.iranlms.ir/ | head -c 1500)"
