@@ -1,6 +1,6 @@
 {
- "index": 27,
- "tg_offset": 214425470,
+ "index": 28,
+ "tg_offset": 214425471,
  "amir_tg": 6138743231,
  "owner_tg": 1299733783,
  "cycle": {
@@ -8,13 +8,22 @@
   "item": "46",
   "asked_t": 1797841747,
   "urgent": false,
-  "skip": true
+  "skip": true,
+  "name": "کاسه نمد لیوردنده پراید برند GTS",
+  "previewed": true,
+  "published": true,
+  "rubika_id": "2014969580194605872"
  },
  "inbox": [
   {
    "who": "amir",
    "text": "کاسه نمد لیوردنده پراید برند GTS",
    "t": 1797771467
+  },
+  {
+   "who": "amir",
+   "text": "کاسه نمد لیوردنده پراید برند GTS",
+   "t": 1797864542
   }
  ],
  "rb_test_chat": "b0KdQVB0BQpi021f7898f5e4250c2648",
