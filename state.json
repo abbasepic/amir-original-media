@@ -1,6 +1,6 @@
 {
- "index": 28,
- "tg_offset": 214425471,
+ "index": 29,
+ "tg_offset": 214425472,
  "amir_tg": 6138743231,
  "owner_tg": 1299733783,
  "cycle": {
@@ -8,7 +8,11 @@
   "item": "53",
   "asked_t": 1797928153,
   "urgent": false,
-  "skip": true
+  "skip": true,
+  "name": "واشرسرسیلندر ۲۰۶ تیپ ۵ برند OPG",
+  "previewed": true,
+  "published": true,
+  "manual": true
  },
  "inbox": [
   {
@@ -20,6 +24,11 @@
    "who": "amir",
    "text": "کاسه نمد لیوردنده پراید برند GTS",
    "t": 1797864542
+  },
+  {
+   "who": "amir",
+   "text": "واشرسرسیلندر ۲۰۶ تیپ ۵ برند OPG",
+   "t": 1797953307
   }
  ],
  "rb_test_chat": "b0KdQVB0BQpi021f7898f5e4250c2648",
