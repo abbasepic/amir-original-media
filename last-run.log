@@ -1,3 +1,19 @@
-mode recaption tehran 2026-11-30T18:12 index 18 force false
-RB editMessageText 200 {"status":"OK","data":{}}
-RECAPTION {"status":"OK","data":{}}
+mode uptest tehran 2026-12-30T23:19 index 29 force false
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0avchwgunrpvsbwosuwrabtvupvzgnwqb"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0wclcqbclfqsygbeoknofswdjehazimzs"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0azppijluztlwbjjpaleoktwsrwxdeyps"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0abpywqamhqmwlsydlxulcdaohtakuwtu"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0atewdyrbrtcnmdriygkbahvtaivwxfkg"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0gfopereckkikkhijownpxggyattphbxv"}}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0tftileoryunyfqphmzcfzdenbwvffzil"}}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0odsdekgqtlnpwakvbpqjeugplbibhusu"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0jqebcssxflcmtcydhsscmomxbimrmlfz"}}
+RB requestSendFile 200 {"status":"OK","data":{"upload_url":"https://messengerg2f1.rubika.ir/upload/BQpi0pbxktyndwibwszogpeignipqaygkxlfh"}}
+upload try 1 rubika upload: {"status":"SERVER_ERROR"}
+UPTEST ok 3 of 10
