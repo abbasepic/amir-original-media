@@ -178,12 +178,25 @@ async function uploadToRubika(url, file) {
     return { status: j.status, txt: j.body };
   }
 }
+// Rubika's upload server sometimes answers SERVER_ERROR or times out: take a fresh link and try again.
+async function rubikaUpload(file, tries = 5) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    if (i) await sleep((process.env.FAST ? 1 : 1000) * [0, 5, 15, 30, 45][Math.min(i, 4)]);
+    try {
+      const up = await rb('requestSendFile', { type: 'Image' });
+      if (!up.data || !up.data.upload_url) throw new Error('rubika requestSendFile: ' + JSON.stringify(up).slice(0, 120));
+      const u = await uploadToRubika(up.data.upload_url, file);
+      let j = {}; try { j = JSON.parse(u.txt) } catch (e) { }
+      if (!j.data || !j.data.file_id) throw new Error('rubika upload: ' + u.txt.slice(0, 120));
+      return j.data.file_id;
+    } catch (e) { last = e; console.log('upload try', i + 1, clean(e.message)) }
+  }
+  last.uploadFailed = true; throw last; // nothing was posted, so trying again later is safe
+}
 async function rubikaPost(chat, file, text) {
   if (!RT) throw new Error('RUBIKA_TOKEN missing');
-  const up = await rb('requestSendFile', { type: 'Image' });
-  if (!up.data || !up.data.upload_url) throw new Error('rubika requestSendFile: ' + JSON.stringify(up).slice(0, 120));
-  const u = await uploadToRubika(up.data.upload_url, file);
-  const j = JSON.parse(u.txt); if (!j.data || !j.data.file_id) throw new Error('rubika upload: ' + u.txt.slice(0, 120));
+  const j = { data: { file_id: await rubikaUpload(file) } };
   const s = await rb('sendFile', { chat_id: chat, file_id: j.data.file_id, text });
   if (s.status !== 'OK') throw new Error('rubika sendFile: ' + JSON.stringify(s).slice(0, 160));
   return (s.data && s.data.message_id) || 'ok';
@@ -291,9 +304,16 @@ async function deliver(c, it, name) {
     if (S.amir_tg) await tgText(S.amir_tg, '✅ پست «' + name + '» توی کانال روبیکا منتشر شد. ممنون 🌹');
   } catch (e) {
     if (!/rubika/.test(e.message)) throw e;
+    c.tries = (c.tries || 0) + 1;
+    if (e.uploadFailed && hour() < WINDOW.publish[1] - 0.25) { // keep trying every 15 minutes until ~21:15 Tehran
+      c.nextTry = nowMs() + 15 * 60e3; save();
+      console.log('rubika upload failed, will retry', c.tries, clean(e.message));
+      if (c.tries === 1) await owner('⏳ سرور آپلود روبیکا فعلاً جواب نمی‌دهد. پست امروز را هر ۱۵ دقیقه دوباره امتحان می‌کنم و نتیجه را خبر می‌دهم.');
+      return;
+    }
     console.log('rubika failed, manual fallback:', clean(e.message));
     c.published = true; c.manual = true; S.index++; save();
-    await tgDoc(S.owner_tg, 'today.jpg', '⚠️ سرور آپلود روبیکا از خارج ایران در دسترس نیست و ربات نتوانست پست را بگذارد.\nعکس پست امروز (' + name + ') با کیفیت کامل اینجاست؛ کپشنش در پیام بعدی است. لطفاً دستی در گروه روبیکا بگذار.');
+    await tgDoc(S.owner_tg, 'today.jpg', '⚠️ امروز سرور روبیکا جواب نداد و ربات بعد از چند بار تلاش نتوانست پست را بگذارد.\nعکس پست امروز (' + name + ') با کیفیت کامل اینجاست؛ کپشنش در پیام بعدی است. لطفاً دستی در گروه روبیکا بگذار.');
     await owner(caption(it, name));
   }
   if (!Q[S.index]) await owner('⚠️ این آخرین قطعه‌ی صف بود؛ عکس قطعه‌های جدید لازم است.');
@@ -359,6 +379,7 @@ async function tick() {
     else if (!c.published) { c.urgent = true; c.skip = false; c.stop = false; save(); if (!cycleName(c) && S.amir_tg) await tgPhoto(S.amir_tg, await askPhoto(itemOf(c)), 'سلام آقای شوندی 🌹\nنام دقیق این قطعه چیه؟ همین که بنویسید، توی کانال روبیکا منتشر می‌شه.') }
     save(); return;
   }
+  if (isToday && !c.published && !c.stop && c.nextTry && nowMs() < c.nextTry) return; // waiting for the next Rubika try
   if (isToday && c.urgent && !c.published && !c.stop && cycleName(c)) {
     const it = itemOf(c), name = cycleName(c); c.name = name; c.previewed = true; save();
     await render(it, name, 'today.jpg'); await deliver(c, it, name); return;
@@ -437,6 +458,7 @@ async function daemon() {
     const r = await rb('editMessageText', { chat_id: cfg.group_chat_id, message_id: c.rubika_id, text: caption(itemOf(c), c.name) });
     console.log('RECAPTION', JSON.stringify(r)); if (r.status !== 'OK') throw new Error('edit failed: ' + JSON.stringify(r).slice(0, 200)); return }
   if (mode === 'handover') { const c = S.cycle, it = itemOf(c), name = cycleName(c); await render(it, name, 'today.jpg'); c.name = name; c.previewed = true; await deliver(c, it, name); return }
+  if (mode === 'uptest') { let ok = 0; const n = +process.argv[3] || 5; await render(Q[Q.length - 1], 'تست آپلود', 'today.jpg'); for (let i = 0; i < n; i++) { try { await rubikaUpload('today.jpg', 1); ok++ } catch (e) { } } console.log('UPTEST ok', ok, 'of', n); return }
   if (mode === 'pctest') { const chat = await rubikaTestChat(); if (!chat) throw new Error('no rubika test chat'); const it = itemOf(S.cycle) || Q[0]; await render(it, 'تست رله ایران', 'today.jpg'); const id = await rubikaPost(chat, 'today.jpg', '🧪 تست ارسال از طریق کامپیوتر ایران'); await owner('✅ تست رله: پست آزمایشی از طریق کامپیوتر ایران به چت خصوصی روبیکای تو رفت (' + id + ').'); return }
   if (mode === 'now') return now();
   if (mode === 'test') return test(+process.argv[3] || 1);
