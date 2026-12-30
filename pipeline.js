@@ -247,6 +247,10 @@ async function ask(urgent) {
   const it = Q[S.index];
   if (!it) { S.cycle = { day: today(), skip: true }; save(); return owner('⚠️ صف پست‌ها تمام شده؛ عکس قطعه‌های جدید لازم است.') }
   const cyc = { day: today(), item: it.id, asked_t: Math.floor(nowMs() / 1000) - 60, urgent: !!urgent };
+  if (it.name) { // the exact name was already given by Mr. Shavandi: no need to ask again
+    S.cycle = { ...cyc, name: it.name, known: true }; save();
+    return owner(`📌 قطعه‌ی امروز: ${it.name}\nنامش را آقای شوندی قبلاً داده، پس دوباره پرسیده نشد.\n` + (urgent ? 'همین الان منتشر می‌شود.' : `ساعت ${T('preview')} پیش‌نمایش می‌آید و ساعت ${T('publish')} منتشر می‌شود.\nبرای تغییر نام: «نام: ...» — برای جلوگیری: «توقف»`));
+  }
   if (!S.amir_tg) { S.cycle = { ...cyc, skip: true }; save(); return owner('⚠️ آقای شوندی هنوز در ربات ثبت نشده؛ امروز پستی منتشر نمی‌شود.') }
   await tgPhoto(S.amir_tg, await askPhoto(it), urgent ? 'سلام آقای شوندی 🌹\nنام دقیق این قطعه چیه؟ همین که بنویسید، توی کانال روبیکا منتشر می‌شه.' : askCaption());
   S.cycle = cyc; save(); // only after the question really went out
@@ -266,7 +270,7 @@ async function preview() {
   if (c.skip || c.published || c.stop || c.previewed) return console.log('preview: nothing to do');
   if (!cycleName(c)) { c.skip = true; save(); return owner(`⚠️ آقای شوندی تا ساعت ${T('preview')} نام قطعه را نفرستاد؛ پست امروز منتشر نمی‌شود.\n(اگر تا ساعت ${T('publish')} نام برسد، یا خودت بنویسی «نام: ...»، ساعت ${T('publish')} اول پیش‌نمایش می‌آید و ۱۰ دقیقه بعد منتشر می‌شود.)`) }
   await sendPreview(c, `اگر نمی‌خواهی منتشر شود، تا ساعت ${T('publish')} بنویس: توقف\nبرای عوض کردن نام بنویس: نام: ...`);
-  if (S.amir_tg) await tgText(S.amir_tg, `ممنون 🌹 ساعت ${T('publish')} توی کانال روبیکا منتشر می‌شه.`);
+  if (S.amir_tg && !c.known) await tgText(S.amir_tg, `ممنون 🌹 ساعت ${T('publish')} توی کانال روبیکا منتشر می‌شه.`);
 }
 async function publish() {
   const c = S.cycle;
