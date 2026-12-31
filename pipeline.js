@@ -57,9 +57,13 @@ async function tg(m, body, form) {
   if (!j.ok) throw new Error('telegram ' + m + ': ' + (j.description || status));
   return j.result;
 }
-const tgText = (chat, text) => chat ? tg('sendMessage', { chat_id: chat, text }) : console.log('NO CHAT:', text);
+// config ask_names:false = asking is paused: nothing at noon, no messages to Mr. Shavandi, only the preview and the post.
+const PAUSED = cfg.ask_names === false;
+const muted = chat => PAUSED && chat && chat === S.amir_tg;
+const tgText = (chat, text) => muted(chat) ? console.log('muted (asking paused)') : chat ? tg('sendMessage', { chat_id: chat, text }) : console.log('NO CHAT:', text);
 function tgPhoto(chat, file, caption) {
   if (!chat) return console.log('NO CHAT (photo):', caption);
+  if (muted(chat)) return console.log('muted (asking paused)');
   const f = new FormData(); f.append('chat_id', String(chat)); f.append('caption', caption.slice(0, 1024));
   f.append('photo', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), 'p.jpg');
   return tg('sendPhoto', null, f);
@@ -91,7 +95,7 @@ async function amirMessage(text) {
   const c = S.cycle;
   if (!c || c.day !== today() || !c.item || c.published || !nameOk(text)) return;
   const name = cleanName(text);
-  if (c.previewed || c.override) return owner('📩 آقای شوندی بعد از پیش‌نمایش نوشت: «' + name + '»\nاگر باید همین منتشر شود بنویس: نام: ' + name);
+  if (c.known || c.previewed || c.override) return owner('📩 آقای شوندی نوشت: «' + name + '»\nاگر باید همین منتشر شود بنویس: نام: ' + name);
   await tgText(S.amir_tg, '✅ ممنون، ثبت شد: ' + name + (c.urgent ? '\nهمین الان توی کانال روبیکا منتشر می‌شه.' : `\nساعت ${T('publish')} توی کانال روبیکا منتشر می‌شه.`));
   const pre = SCHED.preview[0] + SCHED.preview[1] / 60;
   await owner('📩 آقای شوندی نام قطعه را فرستاد: ' + name + (c.urgent ? '' : hour() < pre ? `\nپیش‌نمایش ساعت ${T('preview')} برایت می‌آید.` : `\nساعت ${T('publish')} اول پیش‌نمایش می‌آید و بعد منتشر می‌شود.`));
@@ -108,16 +112,16 @@ async function ownerCommand(text) {
   } else if (/^وضعیت/.test(text)) await owner(status());
   else if (/^الان/.test(text)) { // ask now and publish as soon as the name arrives
     if (c && c.day === today() && c.published) return owner('پست امروز قبلاً منتشر شده. برای فرستادن دوباره بنویس: دوباره');
-    S.urgentReq = true; save(); await owner('⏱ باشه، همین الان از آقای شوندی می‌پرسم و به محض جواب منتشر می‌کنم.');
+    S.urgentReq = true; save(); await owner(PAUSED ? '⏱ باشه، همین الان منتشر می‌کنم.' : '⏱ باشه، همین الان از آقای شوندی می‌پرسم و به محض جواب منتشر می‌کنم.');
   } else if (/^دوباره/.test(text)) {
     if (c && c.day === today() && c.published) { c.repost = true; save(); await owner('🔁 باشه، پست امروز دوباره در گروه فرستاده می‌شود.') }
     else await owner('امروز هنوز پستی منتشر نشده که دوباره فرستاده شود.');
-  } else if (/^(راهنما|\/help)/.test(text)) await owner('دستورها:\nوضعیت — وضعیت امروز\nتوقف — پست امروز منتشر نشود\nنام: ... — ثبت نام قطعه\nالان — همین الان بپرس و با جواب منتشر کن\nدوباره — پست امروز را دوباره در گروه بفرست');
+  } else if (/^(راهنما|\/help)/.test(text)) await owner('دستورها:\nوضعیت — وضعیت امروز\nتوقف — پست امروز منتشر نشود\nنام: ... — ثبت نام قطعه\nالان — پست امروز همین الان منتشر شود\nدوباره — پست امروز را دوباره در گروه بفرست');
 }
 function status() {
   const c = S.cycle, it = Q[S.index];
   const lines = ['📋 وضعیت', 'قطعه‌ی بعدی صف: ' + (it ? it.id + ' (' + it.type + ' ' + it.brand + ')' : 'صف تمام شده'), 'تعداد باقی‌مانده: ' + Math.max(0, Q.length - S.index)];
-  if (c) lines.push('امروز (' + c.day + '): ' + (c.published ? 'منتشر شد ✅' : c.stop ? 'متوقف شد ✋' : c.skip ? 'منتشر نمی‌شود' : c.previewed ? 'پیش‌نمایش رفته، منتظر ساعت ' + T('publish') : 'منتظر نام از آقای شوندی') + (cycleName(c) ? ' — ' + cycleName(c) : ''));
+  if (c) lines.push('امروز (' + c.day + '): ' + (c.published ? 'منتشر شد ✅' : c.stop ? 'متوقف شد ✋' : c.skip ? 'منتشر نمی‌شود' : c.previewed ? 'پیش‌نمایش رفته، منتظر ساعت ' + T('publish') : cycleName(c) ? 'پیش‌نمایش ساعت ' + T('preview') : 'منتظر نام از آقای شوندی') + (cycleName(c) ? ' — ' + cycleName(c) : ''));
   return lines.join('\n');
 }
 
@@ -244,11 +248,13 @@ const itemOf = c => Q.find(q => q.id === c.item);
 // ---------- steps ----------
 async function ask(urgent) {
   if (S.cycle && S.cycle.day === today()) return console.log('already asked today');
+  if (PAUSED) while (Q[S.index] && !Q[S.index].name) S.index++; // no name and no asking: pass over it
   const it = Q[S.index];
-  if (!it) { S.cycle = { day: today(), skip: true }; save(); return owner('⚠️ صف پست‌ها تمام شده؛ عکس قطعه‌های جدید لازم است.') }
+  if (!it) { if (PAUSED && hour() < SCHED.preview[0] + SCHED.preview[1] / 60) return; S.cycle = { day: today(), skip: true }; save(); return owner('⚠️ صف پست‌ها تمام شده؛ عکس قطعه‌های جدید لازم است.') }
   const cyc = { day: today(), item: it.id, asked_t: Math.floor(nowMs() / 1000) - 60, urgent: !!urgent };
   if (it.name) { // the exact name was already given by Mr. Shavandi: no need to ask again
     S.cycle = { ...cyc, name: it.name, known: true }; save();
+    if (PAUSED && !urgent) return; // the preview is the only message
     return owner(`📌 قطعه‌ی امروز: ${it.name}\nنامش را آقای شوندی قبلاً داده، پس دوباره پرسیده نشد.\n` + (urgent ? 'همین الان منتشر می‌شود.' : `ساعت ${T('preview')} پیش‌نمایش می‌آید و ساعت ${T('publish')} منتشر می‌شود.\nبرای تغییر نام: «نام: ...» — برای جلوگیری: «توقف»`));
   }
   if (!S.amir_tg) { S.cycle = { ...cyc, skip: true }; save(); return owner('⚠️ آقای شوندی هنوز در ربات ثبت نشده؛ امروز پستی منتشر نمی‌شود.') }
@@ -395,7 +401,7 @@ async function tick() {
     c.repost = false; save(); const r = await postNow(c); c.rubika_id = r.id; save();
     await tgPhoto(S.owner_tg, 'today.jpg', '🔁 پست دوباره در گروه روبیکا فرستاده شد — ' + r.name); return;
   }
-  if (h >= WINDOW.ask[0] && h < WINDOW.ask[1] && hour() >= SCHED.ask[0] + SCHED.ask[1] / 60 && !isToday) return ask();
+  if (h >= WINDOW.ask[0] && h < (PAUSED ? WINDOW.publish[1] : WINDOW.ask[1]) && hour() >= SCHED.ask[0] + SCHED.ask[1] / 60 && !isToday) return ask();
   if (isToday && !c.urgent && h >= SCHED.preview[0] + SCHED.preview[1] / 60 && h < WINDOW.preview[1] && !c.previewed && !c.skip && !c.stop && !c.published) return preview();
   if (isToday && !c.urgent && h >= SCHED.publish[0] + SCHED.publish[1] / 60 && h < WINDOW.publish[1] && !c.published) return publish();
 }
